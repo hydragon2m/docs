@@ -13,7 +13,7 @@ flowchart TD
     end
     
     subgraph NewArch["Kiến trúc mới (JSI)"]
-        JS2["JavaScript Engine (Hermes)"] -->|JSI (JavaScript Interface)| Native2["C++ Native Objects<br/>(Gọi trực tiếp không đồng bộ)"]
+        JS2["JavaScript Engine (Hermes)"] -->|JSI (JavaScript Interface)| Native2["C++ Native Objects<br/>(Gọi trực tiếp đồng bộ)"]
     end
 ```
 

@@ -1,5 +1,3 @@
-# Bài 01 - React with TypeScript (Định nghĩa kiểu dữ liệu trong React)
-
 ## I. KHÁI QUÁT (OVERVIEW)
 
 ### 1. Tại sao React cần TypeScript ở cấp độ Kiến trúc?
@@ -44,6 +42,9 @@ TypeScript phân chia `useRef` thành 2 kiểu đối tượng hoàn toàn khác
     ```typescript
     const intervalRef = useRef<number>(0); // intervalRef.current có thể gán ghi đè thoải mái
     ```
+
+> [!NOTE]
+> **Cập nhật ở React 19 (`@types/react` v19):** `MutableRefObject<T>` đã bị loại bỏ (deprecated). `useRef<T>(initialValue)` hiện **bắt buộc truyền đối số khởi tạo** và luôn trả về `RefObject<T>` có thể ghi đè `.current` linh hoạt (ví dụ: `useRef<number | null>(null)`).
 
 ---
 

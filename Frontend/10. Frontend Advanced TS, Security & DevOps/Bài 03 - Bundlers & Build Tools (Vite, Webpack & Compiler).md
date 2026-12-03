@@ -1,5 +1,3 @@
-# Bài 03 - Bundlers & Build Tools (Vite, Webpack & Compiler)
-
 ## I. KHÁI QUÁT (OVERVIEW)
 
 ### 1. Vai trò của Bundlers và Compilers trong Phát triển Modern Web

@@ -67,9 +67,10 @@ Nếu không có `border-box`, thẻ `.box` sẽ phình to ra thành Width = 200
 
 ## IV. LƯU Ý, CẠM BẪY VÀ QUY TẮC CỐT LÕI (PITFALLS & BEST PRACTICES)
 
-1. **Margin Collapsing (Sụp đổ Margin):** Khi 2 thẻ Block nằm cạnh nhau theo chiều dọc, margin-top của thẻ dưới và margin-bottom của thẻ trên sẽ chập vào nhau (lấy giá trị lớn hơn), chứ không cộng dồn. Điều này không xảy ra với phần tử nằm ngang (flex, inline) hoặc nếu có border/padding ngăn cách.
-2. **Inline Elements:** Không bao giờ set `margin-top` hoặc `height` cho thẻ `<a>` hay `<span>` khi chưa chuyển nó thành `inline-block` hoặc `block`. Nó sẽ không có tác dụng.
-3. **Thói quen Box-sizing:** Luôn luôn bắt đầu dự án bằng đoạn snippet `* { box-sizing: border-box; }`.
+1. **Margin Collapsing (Sụp đổ Margin):** Khi 2 thẻ Block nằm cạnh nhau theo chiều dọc, margin-top của thẻ dưới và margin-bottom của thẻ trên sẽ chập vào nhau (lấy giá trị lớn hơn), chứ không cộng dồn. Điều này không xảy ra với phần tử nằm ngang (flex, grid, inline) hoặc khi có border/padding ngăn cách.
+2. **Block Formatting Context (BFC) & `display: flow-root`:** Khi thẻ con có `margin-top` bị "tràn" ra khỏi thẻ cha (parent-child margin collapse) hoặc thẻ con bị `float` làm thẻ cha có chiều cao bằng `0`, thay vì dùng hack `overflow: hidden` (dễ cắt mất `box-shadow` hoặc tooltip), hãy dùng **`display: flow-root`** trên thẻ cha để tạo một BFC độc lập sạch sẽ.
+3. **Inline Elements:** Không bao giờ set `margin-top`, `margin-bottom` hoặc `width`/`height` cho thẻ `<a>` hay `<span>` khi chưa chuyển nó thành `inline-block`, `inline-flex` hoặc `block`.
+4. **Thói quen Box-sizing:** Luôn bắt đầu dự án bằng đoạn reset `*, *::before, *::after { box-sizing: border-box; }`.
 
 ### 💡 QUY TẮC VÀNG
-> Khai báo `box-sizing: border-box` ở đầu mọi file CSS. Hiểu rõ sự khác biệt giữa `block`, `inline` và `inline-block` sẽ giải quyết 90% các lỗi về layout và khoảng cách ở mức cơ bản.
+> Khai báo `box-sizing: border-box` ở đầu mọi file CSS. Nắm vững **Box Model**, **Margin Collapsing** và **BFC (`display: flow-root`)** sẽ giúp bạn kiểm soát chính xác 90% lỗi layout và khoảng cách trong giao diện thực tế.

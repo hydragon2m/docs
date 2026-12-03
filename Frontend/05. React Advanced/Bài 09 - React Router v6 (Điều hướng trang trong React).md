@@ -48,14 +48,15 @@ Dưới đây là một ví dụ thực tế hoàn chỉnh cấu hình router b�
 import { createBrowserRouter, RouterProvider, Navigate, Outlet, useLoaderData } from 'react-router-dom';
 import React from 'react';
 
-// Giả lập kiểm tra token đăng nhập
-const isAuthenticated = () => !!localStorage.getItem('token');
+// Giả lập trạng thái đăng nhập từ Auth Store (KHÔNG lưu JWT vào localStorage)
+const isAuthenticated = () => Boolean(window.__USER_SESSION__);
 
-// Giả lập Loader: Fetch dữ liệu trước khi render trang Profile
+// Loader: Fetch dữ liệu trước khi render trang Profile (Trình duyệt tự gửi HttpOnly Cookie)
 const userProfileLoader = async () => {
   const response = await fetch('https://api.example.com/me', {
-    headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+    credentials: 'include', // Tự động đính kèm HttpOnly Cookie
   });
+  if (response.status === 401) throw new Response('Unauthorized', { status: 401 });
   if (!response.ok) throw new Error('Không thể tải hồ sơ cá nhân.');
   return response.json();
 };
@@ -140,6 +141,14 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 *   **Vấn đề:** Nếu bạn viết code định tuyến kiểu cũ lồng nhau (`<Routes>`) và mỗi trang con tự gọi API trong `useEffect` khi mount:
 *   **Hậu quả:** Trình duyệt phải tải file bundle JS của cha $\rightarrow$ render cha $\rightarrow$ tải file bundle JS của con $\rightarrow$ render con $\rightarrow$ bắt đầu gọi API. Dữ liệu bị load trễ dây chuyền (Waterfall).
 *   ✅ *Best practice:* Sử dụng tính năng **Loaders** của `createBrowserRouter`. React Router sẽ gọi API của tất cả các route trùng khớp đồng thời trong khi đang tải file bundle JS, loại bỏ hoàn toàn thời gian trễ.
+
+---
+
+### 2. Cập nhật sang React Router v7 (Hợp nhất với Remix)
+> [!NOTE]
+> Từ **React Router v7**, toàn bộ API của v6.4+ (`createBrowserRouter`, `loader`, `action`, `<Outlet />`) vẫn hoàn toàn tương thích ngược, với 2 thay đổi chính cần nắm:
+> * **Gói cài đặt thống nhất:** Import trực tiếp từ `react-router` thay vì `react-router-dom`.
+> * **3 chế độ sử dụng:** **Declarative** (`<BrowserRouter>`), **Data** (`createBrowserRouter`), và **Framework Mode** (tích hợp SSR, Type-safe Routes, Auto Code Splitting tương tự Next.js).
 
 ---
 

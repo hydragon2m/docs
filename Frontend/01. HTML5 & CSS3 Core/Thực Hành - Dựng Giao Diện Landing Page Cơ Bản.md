@@ -1,5 +1,3 @@
-# Thực Hành - Dựng Giao Diện Landing Page Cơ Bản
-
 Bài thực hành này giúp bạn củng cố toàn bộ kiến thức về HTML5 Semantic, CSS Selector, Box Model và Positioning bằng cách tự dựng một giao diện Landing Page đơn giản.
 
 ---

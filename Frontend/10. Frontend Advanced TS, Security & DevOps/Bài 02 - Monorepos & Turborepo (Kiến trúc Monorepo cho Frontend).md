@@ -1,5 +1,3 @@
-# Bài 02 - Monorepos & Turborepo (Kiến trúc Monorepo cho Frontend)
-
 ## I. KHÁI QUÁT (OVERVIEW)
 
 ### 1. Vấn đề Đa kho chứa (Polyrepo) ở các dự án quy mô Doanh nghiệp

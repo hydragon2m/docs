@@ -1,5 +1,3 @@
-# Bài 06 - Observability & Error Tracking (Giám sát lỗi & Hiệu năng thực tế)
-
 ## I. KHÁI QUÁT (OVERVIEW)
 
 ### 1. Tại sao Frontend cần hệ thống Giám sát & Báo lỗi (Observability)?

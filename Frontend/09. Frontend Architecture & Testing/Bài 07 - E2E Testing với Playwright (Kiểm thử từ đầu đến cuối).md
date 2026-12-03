@@ -67,7 +67,7 @@ test.describe('Luồng Xác thực Người dùng (Auth Flow)', () => {
     await expect(errorMessage).toHaveTextContent('Tài khoản hoặc mật khẩu không chính xác.');
   });
 
-  test('phải đăng nhập thành công và chuyển hướng về Dashboard', async ({ page }) => {
+  test('phải đăng nhập thành công và chuyển hướng về Dashboard', async ({ page, context }) => {
     await page.getByPlaceholder('Nhập email...').fill('admin@example.com');
     await page.getByLabel('Mật khẩu').fill('securepassword123');
     await page.getByRole('button', { name: /Đăng nhập/i }).click();
@@ -79,9 +79,11 @@ test.describe('Luồng Xác thực Người dùng (Auth Flow)', () => {
     const welcomeTitle = page.getByRole('heading', { name: /Chào mừng, Admin/i });
     await expect(welcomeTitle).toBeVisible();
 
-    // 7. Kiểm tra trạng thái lưu trữ LocalStorage/Cookie
-    const token = await page.evaluate(() => localStorage.getItem('access_token'));
-    expect(token).toBe('mock_jwt_token_value');
+    // 7. Kiểm tra trạng thái lưu trữ HttpOnly Cookie (an toàn chống XSS)
+    const cookies = await context.cookies();
+    const authCookie = cookies.find((c) => c.name === 'accessToken');
+    expect(authCookie).toBeDefined();
+    expect(authCookie?.httpOnly).toBe(true);
   });
 
 });

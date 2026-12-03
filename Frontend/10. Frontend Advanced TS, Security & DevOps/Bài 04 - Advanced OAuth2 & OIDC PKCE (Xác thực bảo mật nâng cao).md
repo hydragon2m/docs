@@ -1,5 +1,3 @@
-# Bài 04 - Advanced OAuth2 & OIDC PKCE (Xác thực bảo mật nâng cao)
-
 ## I. KHÁI QUÁT (OVERVIEW)
 
 ### 1. Tại sao kiến trúc SPA cần quy trình xác thực PKCE?

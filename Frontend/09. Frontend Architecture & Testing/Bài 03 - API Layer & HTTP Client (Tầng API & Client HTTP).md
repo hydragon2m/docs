@@ -27,15 +27,15 @@ flowchart LR
 ### 1. Cơ chế hoạt động của Axios Interceptors
 Axios cung cấp tính năng **Interceptors** (Bộ lọc trung gian) cho phép bạn can thiệp và xử lý request/response trước khi chúng được đẩy đi hoặc trả về ứng dụng:
 
-1.  **Request Interceptor:** Tự động đọc token đăng nhập hiện tại từ bộ nhớ và chèn vào header `Authorization: Bearer <token>` cho mọi request đi ra ngoài.
-2.  **Response Interceptor:** Lắng nghe kết quả trả về. Nếu phát hiện lỗi **`401 Unauthorized`** (Access Token hết hạn), nó sẽ tạm thời giữ các request lỗi lại (queue), gửi request ngầm xin token mới (Silent Refresh), và tự động gửi lại các request lỗi với token mới một cách mượt mà.
+1.  **Request Interceptor:** Chuẩn hóa cấu hình request trước khi gửi đi (ví dụ: gắn `X-Request-Id` để tracing, ngôn ngữ `Accept-Language`, hoặc đảm bảo `withCredentials: true` để trình duyệt tự động gửi **HttpOnly Cookie** — tuyệt đối không lưu JWT vào `localStorage`).
+2.  **Response Interceptor:** Lắng nghe kết quả trả về. Nếu phát hiện lỗi **`401 Unauthorized`** (Access Token trong Cookie hết hạn), nó sẽ tạm thời giữ các request lỗi lại (queue), gửi request ngầm `POST /auth/refresh` (kèm `withCredentials: true`) để Backend cấp lại Cookie mới (Silent Refresh), và tự động gửi lại các request lỗi một cách mượt mà.
 
 ---
 
 ## III. VÍ DỤ MINH HỌA VÀ PHÂN TÍCH CODE (CODE EXAMPLES & ANALYSIS)
 
-### 1. Cấu hình Axios Instance & Auto-refresh Token hoàn chỉnh
-Dưới đây là mã nguồn thực tế cấu hình một HTTP Client chuyên nghiệp bằng Axios, tích hợp sẵn tự động làm mới token khi Access Token hết hạn và tự động ánh xạ lỗi thân thiện cho người dùng.
+### 1. Cấu hình Axios Instance & Auto-refresh Token (Thuần HttpOnly Cookie)
+Dưới đây là mã nguồn thực tế cấu hình một HTTP Client chuẩn Production bằng Axios: sử dụng `withCredentials: true` cho mô hình **HttpOnly Cookie** (chống XSS 100%), tích hợp hàng đợi Silent Refresh khi Access Token hết hạn và ánh xạ lỗi thân thiện cho người dùng.
 
 ```typescript
 // File: src/api/apiClient.ts
@@ -47,22 +47,20 @@ interface APIErrorResponse {
   code?: string;
 }
 
-// 1. Tạo Instance Axios với cấu hình mặc định
+// 1. Tạo Instance Axios với cấu hình mặc định (Thuần Cookie)
 export const apiClient = axios.create({
   baseURL: 'https://api.example.com/v1',
   timeout: 10000, // Hạn chế treo mạng quá 10 giây
+  withCredentials: true, // Trình duyệt TỰ ĐỘNG gửi & nhận HttpOnly Cookie
   headers: {
     'Content-Type': 'application/json',
   }
 });
 
-// 2. Request Interceptor: Tự động chèn JWT Token
+// 2. Request Interceptor: Gắn metadata chung (tracing, locale...)
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    const token = localStorage.getItem('access_token');
-    if (token && config.headers) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
+    config.headers['X-Client-Time'] = new Date().toISOString();
     return config;
   },
   (error) => Promise.reject(error)
@@ -70,73 +68,65 @@ apiClient.interceptors.request.use(
 
 // Biến cờ theo dõi tiến trình refresh token để tránh spam API
 let isRefreshing = false;
-let failedQueue: any[] = [];
+let failedQueue: Array<{
+  resolve: (value?: unknown) => void;
+  reject: (reason?: any) => void;
+}> = [];
 
-const processQueue = (error: any, token: string | null = null) => {
+const processQueue = (error: any) => {
   failedQueue.forEach((prom) => {
-    if (token) {
-      prom.resolve(token);
-    } else {
+    if (error) {
       prom.reject(error);
+    } else {
+      prom.resolve();
     }
   });
   failedQueue = [];
 };
 
-// 3. Response Interceptor: Xử lý Lỗi và Tự động làm mới Token khi gặp lỗi 401
+// 3. Response Interceptor: Xử lý Lỗi và Tự động làm mới Cookie khi gặp lỗi 401
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError<APIErrorResponse>) => {
-    const originalRequest = error.config;
+    const originalRequest = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
     
     if (!originalRequest) return Promise.reject(error);
 
-    // Phát hiện lỗi 401 và request này chưa từng được retry trước đây
-    if (error.response?.status === 401 && !(originalRequest as any)._retry) {
+    // Phát hiện lỗi 401, chưa retry, và không phải chính API /auth/refresh
+    if (
+      error.response?.status === 401 &&
+      !originalRequest._retry &&
+      !originalRequest.url?.includes('/auth/refresh')
+    ) {
       if (isRefreshing) {
-        // Nếu đang trong tiến trình xin token mới, xếp request này vào hàng đợi chờ
+        // Nếu đang trong tiến trình xin Cookie mới, xếp request này vào hàng đợi chờ
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
         })
-          .then((token) => {
-            if (originalRequest.headers) {
-              originalRequest.headers.Authorization = `Bearer ${token}`;
-            }
-            return apiClient(originalRequest);
-          })
+          .then(() => apiClient(originalRequest))
           .catch((err) => Promise.reject(err));
       }
 
-      (originalRequest as any)._retry = true;
+      originalRequest._retry = true;
       isRefreshing = true;
 
       try {
-        console.log('Access token hết hạn. Đang xin làm mới token ngầm...');
-        
-        // Gọi API refresh token ngầm
-        const response = await axios.post('https://api.example.com/v1/auth/refresh', {
-          refreshToken: localStorage.getItem('refresh_token')
-        });
-
-        const { accessToken, newRefreshToken } = response.data;
-        
-        localStorage.setItem('access_token', accessToken);
-        localStorage.setItem('refresh_token', newRefreshToken);
+        // Gọi API refresh token ngầm (Trình duyệt tự đính kèm Refresh Token Cookie)
+        await axios.post(
+          'https://api.example.com/v1/auth/refresh',
+          {},
+          { withCredentials: true }
+        );
 
         isRefreshing = false;
-        processQueue(null, accessToken);
+        processQueue(null);
 
-        // Gửi lại request bị lỗi ban đầu với token mới
-        if (originalRequest.headers) {
-          originalRequest.headers.Authorization = `Bearer ${accessToken}`;
-        }
+        // Trình duyệt đã nhận Cookie mới từ Set-Cookie -> Gửi lại request ban đầu
         return apiClient(originalRequest);
       } catch (refreshError) {
-        // Nếu refresh token cũng hết hạn, ép buộc logout người dùng
-        processQueue(refreshError, null);
+        // Nếu refresh token cũng hết hạn hoặc bị thu hồi -> chuyển hướng đăng nhập
+        processQueue(refreshError);
         isRefreshing = false;
-        console.warn('Phiên làm việc hết hạn. Yêu cầu đăng nhập lại.');
-        localStorage.clear();
         window.location.href = '/login';
         return Promise.reject(refreshError);
       }

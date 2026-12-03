@@ -131,6 +131,41 @@ export const App: React.FC = () => {
 
 ---
 
+### 2. Nâng cấp quan trọng: Cấu hình CSS-First trong Tailwind CSS v4+
+Trong các dự án hiện đại dùng **Tailwind CSS v4**, bạn **không còn cần** file `tailwind.config.js`, `postcss.config.js` hay mảng `content` thủ công nữa. Tailwind v4 dùng engine Oxide viết bằng Rust, tự động phát hiện file mã nguồn và cấu hình trực tiếp trong CSS bằng `@theme`:
+
+```bash
+npm install tailwindcss @tailwindcss/vite
+```
+
+```ts
+// File: vite.config.ts
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+});
+```
+
+```css
+/* File: src/index.css (Tailwind v4) */
+@import "tailwindcss";
+
+@theme {
+  --color-brand-light: #3fbaeb;
+  --color-brand: #0fa9e6;
+  --color-brand-dark: #0c87b8;
+  --spacing-128: 32rem;
+}
+```
+
+> [!TIP]
+> **Góc nhìn Middle FE:** Các dự án Production hiện tại tồn tại song song cả **Tailwind v3** (`tailwind.config.js`, `@tailwind base/components/utilities`) và **Tailwind v4** (`@import "tailwindcss";`, `@theme`). Bạn cần nắm vững cả hai cách cấu hình để linh hoạt khi join dự án cũ lẫn khởi tạo dự án mới.
+
+---
+
 ## IV. LƯU Ý, CẠM BẪY VÀ QUY TẮC CỐT LÕI (PITFALLS & BEST PRACTICES)
 
 ### 1. Cạm bẫy Purge CSS khi deploy Production

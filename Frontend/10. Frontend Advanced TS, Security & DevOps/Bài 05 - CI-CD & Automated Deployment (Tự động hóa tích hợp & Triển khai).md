@@ -1,5 +1,3 @@
-# Bài 05 - CI-CD & Automated Deployment (Tự động hóa tích hợp & Triển khai)
-
 ## I. KHÁI QUÁT (OVERVIEW)
 
 ### 1. Sự cần thiết của Quy trình Tự động hóa phát hành (CI/CD)
